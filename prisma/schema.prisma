@@ -1,0 +1,233 @@
+// ArtWander Database Schema
+// Platform: PostgreSQL via Prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────
+
+enum ArtType {
+  CONTEMPORARY   // 当代艺术
+  CLASSICAL      // 古典艺术
+  PHOTOGRAPHY    // 摄影
+  INSTALLATION   // 装置艺术
+  DESIGN         // 设计
+  SCULPTURE      // 雕塑
+  IMPRESSIONISM  // 印象派
+  ORIENTAL       // 东方艺术
+}
+
+enum AudienceType {
+  FAMILY         // 亲子
+  COUPLE         // 情侣
+  SOLO           // 独行
+  STUDENT        // 学生
+  ENTHUSIAST     // 艺术爱好者
+}
+
+enum SquadStatus {
+  OPEN           // 招募中
+  FULL           // 已满员
+  COMPLETED      // 已完成
+  CANCELLED      // 已取消
+}
+
+enum MembershipStatus {
+  PENDING        // 申请中
+  APPROVED       // 已批准
+  REJECTED       // 已拒绝
+}
+
+// ─────────────────────────────────────────────
+// User
+// ─────────────────────────────────────────────
+
+model User {
+  id          String    @id @default(cuid())
+  name        String
+  avatar      String?
+  bio         String?
+  email       String    @unique
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  interests     ArtType[]
+  cityPreference String?
+
+  // Relations
+  savedMuseums  SavedMuseum[]
+  visitLogs     VisitLog[]
+  reviews       Review[]
+  createdSquads Squad[]       @relation("SquadCreator")
+  squadMembers  SquadMember[]
+
+  @@index([email])
+}
+
+// ─────────────────────────────────────────────
+// Museum
+// ─────────────────────────────────────────────
+
+model Museum {
+  id           String   @id @default(cuid())
+  name         String
+  city         String
+  country      String   @default("CN")
+  address      String
+  latitude     Float?
+  longitude    Float?
+  coverImage   String
+  images       String[]
+  artTypes     ArtType[]
+  audience     AudienceType[]
+  rating       Float    @default(0)
+  reviewCount  Int      @default(0)
+  price        Int      @default(0)   // in CNY cents, 0 = free
+  openHours    String
+  isOpenToday  Boolean  @default(false)
+  officialUrl  String?
+  description  String?
+  isVerified   Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relations
+  exhibitions  Exhibition[]
+  reviews      Review[]
+  savedBy      SavedMuseum[]
+  visitLogs    VisitLog[]
+  squads       Squad[]
+
+  @@index([city])
+  @@index([artTypes])
+  @@index([rating])
+}
+
+// ─────────────────────────────────────────────
+// Exhibition
+// ─────────────────────────────────────────────
+
+model Exhibition {
+  id          String    @id @default(cuid())
+  museumId    String
+  name        String
+  curator     String?
+  artists     String[]
+  coverImage  String
+  startDate   DateTime
+  endDate     DateTime
+  artTypes    ArtType[]
+  description String
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  museum      Museum    @relation(fields: [museumId], references: [id], onDelete: Cascade)
+
+  @@index([museumId])
+  @@index([endDate])
+}
+
+// ─────────────────────────────────────────────
+// Squad (组队参观)
+// ─────────────────────────────────────────────
+
+model Squad {
+  id          String      @id @default(cuid())
+  museumId    String
+  creatorId   String
+  visitDate   DateTime
+  maxMembers  Int         @default(4)
+  description String?
+  status      SquadStatus @default(OPEN)
+  isPublic    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  museum      Museum      @relation(fields: [museumId], references: [id])
+  creator     User        @relation("SquadCreator", fields: [creatorId], references: [id])
+  members     SquadMember[]
+
+  @@index([museumId])
+  @@index([visitDate])
+  @@index([status])
+}
+
+model SquadMember {
+  id        String           @id @default(cuid())
+  squadId   String
+  userId    String
+  status    MembershipStatus @default(PENDING)
+  joinedAt  DateTime         @default(now())
+
+  squad     Squad   @relation(fields: [squadId], references: [id], onDelete: Cascade)
+  user      User    @relation(fields: [userId], references: [id])
+
+  @@unique([squadId, userId])
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────
+// Review
+// ─────────────────────────────────────────────
+
+model Review {
+  id        String   @id @default(cuid())
+  museumId  String
+  userId    String
+  rating    Float
+  content   String
+  images    String[]
+  visitedAt DateTime
+  createdAt DateTime @default(now())
+
+  museum    Museum   @relation(fields: [museumId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([museumId, userId])
+  @@index([museumId])
+  @@index([rating])
+}
+
+// ─────────────────────────────────────────────
+// SavedMuseum (收藏夹)
+// ─────────────────────────────────────────────
+
+model SavedMuseum {
+  id        String   @id @default(cuid())
+  userId    String
+  museumId  String
+  savedAt   DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  museum    Museum   @relation(fields: [museumId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, museumId])
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────
+// VisitLog (打卡记录)
+// ─────────────────────────────────────────────
+
+model VisitLog {
+  id        String   @id @default(cuid())
+  userId    String
+  museumId  String
+  visitedAt DateTime
+  note      String?
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  museum    Museum   @relation(fields: [museumId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([museumId])
+}

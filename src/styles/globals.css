@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* Primary palette */
+  --color-ink-black: #0D0D0D;
+  --color-ink-dark: #1A1A1A;
+  --color-stone-600: #6B6B6B;
+  --color-stone-300: #C8C8C8;
+  --color-parchment: #F5F0E8;
+  --color-white: #FFFFFF;
+
+  /* Art accent */
+  --color-sage: #8A9E8B;
+  --color-clay: #B8886A;
+  --color-dusk: #7A85A0;
+  --color-gold-muted: #C4A96B;
+
+  /* Semantic */
+  --color-success: #5A8A5A;
+  --color-warning: #C4913A;
+  --color-error: #A05050;
+  --color-info: #5A78A0;
+
+  /* Background */
+  --background: var(--color-parchment);
+  --foreground: var(--color-ink-black);
+  --card-bg: var(--color-white);
+  --border: var(--color-stone-300);
+  --muted: var(--color-stone-600);
+}
+
+.dark {
+  --background: #111111;
+  --foreground: #F2F2F2;
+  --card-bg: #1C1C1E;
+  --border: #3A3A3C;
+  --muted: #8E8E93;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+  background-color: var(--background);
+  color: var(--foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Mobile-first: center and constrain to 390px */
+.app-container {
+  max-width: 390px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  position: relative;
+  background-color: var(--background);
+  overflow: hidden;
+}
+
+/* Scrollable content area above tab bar */
+.page-content {
+  padding-bottom: 83px; /* Tab bar height */
+  overflow-y: auto;
+  height: 100dvh;
+}
+
+/* Smooth scrolling */
+.scroll-smooth {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Hide scrollbar visually but keep functionality */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Skeleton shimmer animation */
+@keyframes shimmer {
+  0% { background-position: -468px 0; }
+  100% { background-position: 468px 0; }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--border) 25%,
+    color-mix(in srgb, var(--border) 60%, transparent) 50%,
+    var(--border) 75%
+  );
+  background-size: 936px 100%;
+  animation: shimmer 1.2s infinite linear;
+  border-radius: 8px;
+}
+
+/* Tab bar blur effect */
+.tab-bar-blur {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
