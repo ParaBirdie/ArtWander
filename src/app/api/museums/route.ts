@@ -2,6 +2,8 @@ import { type NextRequest } from 'next/server'
 import { getMuseums } from '@/lib/services/museum.service'
 import type { ArtType, AudienceType } from '@prisma/client'
 
+const MAX_PAGE_SIZE = 100
+
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
 
@@ -14,8 +16,11 @@ export async function GET(request: NextRequest) {
     minRating: searchParams.get('minRating') ? Number(searchParams.get('minRating')) : undefined,
     isOpenToday: searchParams.get('isOpenToday') === 'true' ? true : undefined,
     search: searchParams.get('search') ?? undefined,
-    page: searchParams.get('page') ? Number(searchParams.get('page')) : 1,
-    pageSize: searchParams.get('pageSize') ? Number(searchParams.get('pageSize')) : 20,
+    page: Math.max(1, searchParams.get('page') ? Number(searchParams.get('page')) : 1),
+    pageSize: Math.min(
+      MAX_PAGE_SIZE,
+      Math.max(1, searchParams.get('pageSize') ? Number(searchParams.get('pageSize')) : 20),
+    ),
   }
 
   const result = await getMuseums(params)

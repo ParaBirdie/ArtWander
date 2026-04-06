@@ -1,7 +1,9 @@
 import { type NextRequest } from 'next/server'
 import { prisma } from '@/lib/db/client'
 import { getCurrentUserId } from '@/lib/auth'
-import type { ArtType } from '@prisma/client'
+import { ArtType } from '@prisma/client'
+
+const VALID_ART_TYPES = new Set<string>(Object.values(ArtType))
 
 export async function GET(
   _request: NextRequest,
@@ -59,6 +61,13 @@ export async function PATCH(
   }
 
   const body = await request.json()
+
+  // Validate interests before touching the DB
+  if (body.interests !== undefined) {
+    if (!Array.isArray(body.interests) || body.interests.some((v: unknown) => !VALID_ART_TYPES.has(v as string))) {
+      return Response.json({ error: 'Invalid interests value' }, { status: 400 })
+    }
+  }
 
   const user = await prisma.user.update({
     where: { id },
