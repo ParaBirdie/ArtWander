@@ -91,7 +91,7 @@ export async function findSquadById(
   currentUserId?: string,
 ): Promise<SquadSummary | null> {
   const squad = await prisma.squad.findUnique({
-    where: { id },
+    where: { id, isPublic: true },
     include: SQUAD_INCLUDE,
   })
 
