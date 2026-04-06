@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import { Heart, Star } from 'lucide-react'
-import { useState } from 'react'
+import { useState, useCallback, memo } from 'react'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { formatPrice, formatDistance } from '@/lib/utils'
@@ -14,9 +14,17 @@ interface MuseumCardProps {
   onPress?: (id: string) => void
 }
 
-export function MuseumCard({ museum, variant = 'large', onPress }: MuseumCardProps) {
+export const MuseumCard = memo(function MuseumCard({ museum, variant = 'large', onPress }: MuseumCardProps) {
   const [saved, setSaved] = useState(false)
   const [pressed, setPressed] = useState(false)
+
+  const handlePressStart = useCallback(() => setPressed(true), [])
+  const handlePressEnd = useCallback(() => setPressed(false), [])
+  const handleClick = useCallback(() => onPress?.(museum.id), [onPress, museum.id])
+  const handleSave = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation()
+    setSaved((v) => !v)
+  }, [])
 
   if (variant === 'small') {
     return (
@@ -25,10 +33,10 @@ export function MuseumCard({ museum, variant = 'large', onPress }: MuseumCardPro
           'w-40 flex-shrink-0 cursor-pointer transition-transform duration-100',
           pressed && 'scale-[0.98]',
         )}
-        onMouseDown={() => setPressed(true)}
-        onMouseUp={() => setPressed(false)}
-        onMouseLeave={() => setPressed(false)}
-        onClick={() => onPress?.(museum.id)}
+        onMouseDown={handlePressStart}
+        onMouseUp={handlePressEnd}
+        onMouseLeave={handlePressEnd}
+        onClick={handleClick}
       >
         <div className="relative w-40 h-[120px] rounded-lg overflow-hidden mb-2">
           <Image
@@ -55,10 +63,10 @@ export function MuseumCard({ museum, variant = 'large', onPress }: MuseumCardPro
         'bg-white rounded-lg overflow-hidden shadow-card cursor-pointer transition-transform duration-100',
         pressed && 'scale-[0.98]',
       )}
-      onMouseDown={() => setPressed(true)}
-      onMouseUp={() => setPressed(false)}
-      onMouseLeave={() => setPressed(false)}
-      onClick={() => onPress?.(museum.id)}
+      onMouseDown={handlePressStart}
+      onMouseUp={handlePressEnd}
+      onMouseLeave={handlePressEnd}
+      onClick={handleClick}
     >
       {/* Cover image */}
       <div className="relative w-full h-[195px]">
@@ -68,7 +76,7 @@ export function MuseumCard({ museum, variant = 'large', onPress }: MuseumCardPro
           fill
           className="object-cover"
           sizes="350px"
-          priority
+          loading="lazy"
         />
         {/* Bottom gradient for city label */}
         <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/20 to-transparent" />
@@ -117,10 +125,7 @@ export function MuseumCard({ museum, variant = 'large', onPress }: MuseumCardPro
 
           {/* Save button */}
           <button
-            onClick={(e) => {
-              e.stopPropagation()
-              setSaved((v) => !v)
-            }}
+            onClick={handleSave}
             className="p-1 -mr-1 transition-transform active:scale-90"
             aria-label={saved ? '取消收藏' : '收藏'}
           >
@@ -136,4 +141,4 @@ export function MuseumCard({ museum, variant = 'large', onPress }: MuseumCardPro
       </div>
     </div>
   )
-}
+})

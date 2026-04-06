@@ -1,28 +1,55 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { Input } from '@/components/ui/input'
 import { MuseumCard } from '@/components/museum/museum-card'
 import { Badge } from '@/components/ui/badge'
-import { MOCK_MUSEUMS } from '@/lib/mock-data'
-import type { ArtType } from '@/types'
+import type { MuseumSummary } from '@/types/api'
 
-const POPULAR_TYPES: ArtType[] = ['当代艺术', '古典艺术', '摄影', '装置艺术', '设计', '印象派']
+const POPULAR_TYPES = ['当代艺术', '古典艺术', '摄影', '装置艺术', '设计', '印象派']
+const POPULAR_CITIES = ['上海', '北京', '纽约', '巴黎', '伦敦', '东京']
 
 export default function SearchPage() {
   const router = useRouter()
   const [query, setQuery] = useState('')
+  const [results, setResults] = useState<MuseumSummary[]>([])
+  const [loading, setLoading] = useState(false)
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const abortRef = useRef<AbortController | null>(null)
 
-  const results = query.length > 0
-    ? MOCK_MUSEUMS.filter(
-        (m) =>
-          m.name.includes(query) ||
-          m.city.includes(query) ||
-          m.artTypes.some((t) => t.includes(query)),
-      )
-    : []
+  useEffect(() => {
+    if (query.length === 0) {
+      setResults([])
+      return
+    }
+
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+
+    debounceRef.current = setTimeout(async () => {
+      if (abortRef.current) abortRef.current.abort()
+      abortRef.current = new AbortController()
+
+      setLoading(true)
+      try {
+        const res = await fetch(
+          `/api/museums?search=${encodeURIComponent(query)}&pageSize=20`,
+          { signal: abortRef.current.signal },
+        )
+        const json = await res.json()
+        setResults(json.data ?? [])
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') setResults([])
+      } finally {
+        setLoading(false)
+      }
+    }, 300)
+
+    return () => {
+      if (debounceRef.current) clearTimeout(debounceRef.current)
+    }
+  }, [query])
 
   return (
     <div className="min-h-full bg-parchment">
@@ -59,7 +86,7 @@ export default function SearchPage() {
 
           <h2 className="text-title-3 font-medium text-ink-black mb-3">热门城市</h2>
           <div className="flex gap-3 flex-wrap">
-            {['上海', '北京', '纽约', '巴黎', '伦敦', '东京'].map((city) => (
+            {POPULAR_CITIES.map((city) => (
               <button
                 key={city}
                 onClick={() => setQuery(city)}
@@ -69,6 +96,10 @@ export default function SearchPage() {
               </button>
             ))}
           </div>
+        </div>
+      ) : loading ? (
+        <div className="flex justify-center py-20">
+          <p className="text-body-sm text-stone-400">搜索中…</p>
         </div>
       ) : results.length === 0 ? (
         /* Empty state */

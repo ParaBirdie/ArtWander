@@ -109,6 +109,7 @@ model Museum {
   @@index([city])
   @@index([artTypes])
   @@index([rating])
+  @@index([city, rating])
 }
 
 // ─────────────────────────────────────────────
@@ -133,6 +134,7 @@ model Exhibition {
 
   @@index([museumId])
   @@index([endDate])
+  @@index([museumId, endDate])
 }
 
 // ─────────────────────────────────────────────
@@ -172,6 +174,7 @@ model SquadMember {
 
   @@unique([squadId, userId])
   @@index([userId])
+  @@index([squadId, status])
 }
 
 // ─────────────────────────────────────────────
@@ -194,6 +197,7 @@ model Review {
   @@unique([museumId, userId])
   @@index([museumId])
   @@index([rating])
+  @@index([museumId, rating])
 }
 
 // ─────────────────────────────────────────────

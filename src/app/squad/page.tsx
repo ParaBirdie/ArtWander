@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Plus } from 'lucide-react'
 import { SquadCard } from '@/components/squad/squad-card'
 import { MOCK_SQUADS } from '@/lib/mock-data'
@@ -13,6 +13,50 @@ export default function SquadPage() {
   const [squads, setSquads] = useState<Squad[]>(MOCK_SQUADS)
   const [dateFilter, setDateFilter] = useState('全部')
   const [showCreate, setShowCreate] = useState(false)
+
+  const filteredSquads = useMemo(() => {
+    if (dateFilter === '全部') return squads
+
+    const now = new Date()
+    const dayOfWeek = now.getDay() // 0 = Sunday
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+
+    // Start of current week (Monday)
+    const daysToMonday = (dayOfWeek + 6) % 7
+    const startOfWeek = new Date(startOfToday)
+    startOfWeek.setDate(startOfToday.getDate() - daysToMonday)
+
+    if (dateFilter === '本周') {
+      const endOfWeek = new Date(startOfWeek)
+      endOfWeek.setDate(startOfWeek.getDate() + 7)
+      return squads.filter((s) => {
+        const d = new Date(s.visitDate)
+        return d >= startOfWeek && d < endOfWeek
+      })
+    }
+
+    if (dateFilter === '下周') {
+      const startOfNextWeek = new Date(startOfWeek)
+      startOfNextWeek.setDate(startOfWeek.getDate() + 7)
+      const endOfNextWeek = new Date(startOfNextWeek)
+      endOfNextWeek.setDate(startOfNextWeek.getDate() + 7)
+      return squads.filter((s) => {
+        const d = new Date(s.visitDate)
+        return d >= startOfNextWeek && d < endOfNextWeek
+      })
+    }
+
+    if (dateFilter === '本月') {
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
+      const startOfNextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+      return squads.filter((s) => {
+        const d = new Date(s.visitDate)
+        return d >= startOfMonth && d < startOfNextMonth
+      })
+    }
+
+    return squads
+  }, [squads, dateFilter])
 
   function handleJoin(id: string) {
     setSquads((prev) =>
@@ -56,11 +100,11 @@ export default function SquadPage() {
 
       {/* Squad list */}
       <div className="px-5 flex flex-col gap-3">
-        {squads.map((squad) => (
+        {filteredSquads.map((squad) => (
           <SquadCard key={squad.id} squad={squad} onJoin={handleJoin} />
         ))}
 
-        {squads.length === 0 && (
+        {filteredSquads.length === 0 && (
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <p className="text-title-3 text-stone-300 mb-2">暂无组队活动</p>
             <p className="text-body-sm text-stone-300">点击右上角发起第一个组队</p>
