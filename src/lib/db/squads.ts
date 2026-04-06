@@ -128,52 +128,44 @@ export async function joinSquad(
   squadId: string,
   userId: string,
 ): Promise<{ success: boolean; message: string }> {
-  const squad = await prisma.squad.findUnique({
-    where: { id: squadId },
-    include: {
-      _count: {
-        select: { members: { where: { status: MembershipStatus.APPROVED } } },
-      },
-    },
-  })
-
-  if (!squad) return { success: false, message: 'Squad not found' }
-  if (squad.status !== SquadStatus.OPEN) return { success: false, message: 'Squad is not open' }
-  if (squad._count.members >= squad.maxMembers) {
-    return { success: false, message: 'Squad is full' }
-  }
-
-  const existing = await prisma.squadMember.findUnique({
-    where: { squadId_userId: { squadId, userId } },
-  })
-
-  if (existing) return { success: false, message: 'Already a member' }
-
-  await prisma.squadMember.create({
-    data: {
-      squadId,
-      userId,
-      status: MembershipStatus.PENDING,
-    },
-  })
-
-  // Auto-approve if creator has open squad (simplified — real app needs approval flow)
-  await prisma.squadMember.update({
-    where: { squadId_userId: { squadId, userId } },
-    data: { status: MembershipStatus.APPROVED },
-  })
-
-  // Update status to FULL if needed
-  const updatedCount = await prisma.squadMember.count({
-    where: { squadId, status: MembershipStatus.APPROVED },
-  })
-
-  if (updatedCount >= squad.maxMembers) {
-    await prisma.squad.update({
+  return prisma.$transaction(async (tx) => {
+    const squad = await tx.squad.findUnique({
       where: { id: squadId },
-      data: { status: SquadStatus.FULL },
+      select: {
+        status: true,
+        maxMembers: true,
+        _count: {
+          select: { members: { where: { status: MembershipStatus.APPROVED } } },
+        },
+      },
     })
-  }
 
-  return { success: true, message: 'Joined successfully' }
+    if (!squad) return { success: false, message: 'Squad not found' }
+    if (squad.status !== SquadStatus.OPEN) return { success: false, message: 'Squad is not open' }
+    if (squad._count.members >= squad.maxMembers) {
+      return { success: false, message: 'Squad is full' }
+    }
+
+    const existing = await tx.squadMember.findUnique({
+      where: { squadId_userId: { squadId, userId } },
+      select: { id: true },
+    })
+
+    if (existing) return { success: false, message: 'Already a member' }
+
+    // Create member directly as APPROVED (simplified approval flow)
+    await tx.squadMember.create({
+      data: { squadId, userId, status: MembershipStatus.APPROVED },
+    })
+
+    // Mark squad as FULL if now at capacity
+    if (squad._count.members + 1 >= squad.maxMembers) {
+      await tx.squad.update({
+        where: { id: squadId },
+        data: { status: SquadStatus.FULL },
+      })
+    }
+
+    return { success: true, message: 'Joined successfully' }
+  })
 }

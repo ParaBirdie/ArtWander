@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { Search } from 'lucide-react'
@@ -19,14 +19,12 @@ export default function DiscoveryPage() {
   const [featuredIndex, setFeaturedIndex] = useState(0)
   const router = useRouter()
 
-  const filtered =
-    activeFilter === '全部'
-      ? ALL
-      : activeFilter === '免费'
-      ? ALL.filter((m) => m.price === 0)
-      : activeFilter === '今日开放'
-      ? ALL.filter((m) => m.isOpenToday)
-      : ALL.filter((m) => m.artTypes.includes(activeFilter as never))
+  const filtered = useMemo(() => {
+    if (activeFilter === '全部') return ALL
+    if (activeFilter === '免费') return ALL.filter((m) => m.price === 0)
+    if (activeFilter === '今日开放') return ALL.filter((m) => m.isOpenToday)
+    return ALL.filter((m) => m.artTypes.includes(activeFilter as never))
+  }, [activeFilter])
 
   return (
     <div className="min-h-full bg-parchment">
